@@ -3,10 +3,9 @@
     "short_name": "Exame em Dia",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#F1F5F6",
+    "theme_color": "#0B5C6B",
     "description": "Acompanhe a evolução dos seus exames laboratoriais.",
-    "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
         {

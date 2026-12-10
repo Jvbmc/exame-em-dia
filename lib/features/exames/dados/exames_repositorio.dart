@@ -10,7 +10,7 @@ import 'fhir_parser.dart';
 
 const _api = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'http://localhost:3000',
+  defaultValue: 'https://exame-em-dia.onrender.com',
 );
 
 List<Exame> _ler(String json) =>
