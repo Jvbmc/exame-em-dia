@@ -129,7 +129,7 @@ void main() {
   });
 
   test('carrega os exames de demonstração', () async {
-    final exames = await ExamesRepositorio().listar();
+    final exames = await examesDeDemonstracao();
     Exame buscar(String id) => exames.singleWhere((e) => e.id == id);
 
     expect(exames, hasLength(16));

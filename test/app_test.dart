@@ -1,3 +1,4 @@
+import 'package:exame_em_dia/features/acesso/acesso.dart';
 import 'package:exame_em_dia/features/exames/dados/exames_repositorio.dart';
 import 'package:exame_em_dia/features/exames/dominio/exame.dart';
 import 'package:exame_em_dia/features/exames/telas/laudo.dart';
@@ -7,11 +8,12 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late List<Exame> exames;
-  setUpAll(() async => exames = await ExamesRepositorio().listar());
+  setUpAll(() async => exames = await examesDeDemonstracao());
 
   Future<void> abrir(WidgetTester tester, Size tela, [double letra = 1]) async {
     tester.view
@@ -22,7 +24,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [examesProvider.overrideWith((ref) async => exames)],
+        overrides: [
+          acessoProvider.overrideWith(_AcessoDeTeste.new),
+          examesProvider.overrideWith((ref) async => exames),
+        ],
         child: const ExameEmDiaApp(),
       ),
     );
@@ -102,19 +107,60 @@ void main() {
     expect(find.text('Primeira medição'), findsOneWidget);
   });
 
-  testWidgets('avisa quando os exames não carregam', (tester) async {
+  testWidgets('avisa quando os exames não carregam e tenta de novo', (
+    tester,
+  ) async {
+    var falhar = true;
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
         overrides: [
+          acessoProvider.overrideWith(_AcessoDeTeste.new),
           examesProvider.overrideWith(
-            (ref) => Future.error(const FormatException('inválido')),
+            (ref) => falhar
+                ? Future.error(const FormatException('inválido'))
+                : Future.value(exames),
           ),
         ],
         child: const ExameEmDiaApp(),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Não foi possível ler'), findsOneWidget);
+    expect(find.textContaining('Não foi possível carregar'), findsOneWidget);
+
+    falhar = false;
+    await tocarEm(tester, find.text('Tentar de novo'));
+    expect(find.byType(ListaExames), findsOneWidget);
   });
+
+  testWidgets('sair leva ao login e a demonstração traz os exames de volta', (
+    tester,
+  ) async {
+    await abrir(tester, celular, 2);
+    await tocarEm(tester, find.byTooltip('Sair'));
+    expect(find.byType(ListaExames), findsNothing);
+
+    await tocarEm(tester, find.text('Entrar'));
+    expect(find.text('Informe o e-mail'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'a@example.com');
+    await tester.enterText(find.byType(TextField).last, 'errada');
+    await tocarEm(tester, find.text('Entrar'));
+    expect(find.text('E-mail ou senha incorretos.'), findsOneWidget);
+
+    await tocarEm(tester, find.text('Ver demonstração'));
+    expect(find.byType(ListaExames), findsOneWidget);
+  });
+}
+
+class _AcessoDeTeste extends Acesso {
+  @override
+  String? build() => demonstracao;
+
+  @override
+  Future<void> entrar(String email, String senha) =>
+      throw const AuthException('', code: 'invalid_credentials');
+
+  @override
+  Future<void> sair() async => state = null;
 }

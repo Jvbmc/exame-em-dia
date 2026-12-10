@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
+import 'features/acesso/acesso.dart';
+import 'features/acesso/entrar.dart';
 import 'features/exames/dados/exames_repositorio.dart';
 import 'features/exames/dominio/evolucao.dart';
 import 'features/exames/dominio/exame.dart';
@@ -12,9 +15,14 @@ import 'features/exames/telas/laudo.dart';
 import 'features/exames/telas/lista_exames.dart';
 import 'tema.dart';
 
-void main() {
+Future<void> main() async {
+  await Supabase.initialize(
+    url: 'https://vhvyybxhvlslyymrclnf.supabase.co',
+    // Chave pública: quem protege os exames é o RLS do banco.
+    publishableKey: 'sb_publishable_oTrK_jI0amadeOEA9eoQ6w_kO_vRWch',
+  );
   runApp(
-    // Os dados são locais: se falharem, tentar de novo não muda nada.
+    // Sem repetição automática: a tela de erro oferece "Tentar de novo".
     ProviderScope(retry: (_, _) => null, child: const ExameEmDiaApp()),
   );
 }
@@ -127,35 +135,38 @@ class _ExameEmDiaAppState extends State<ExameEmDiaApp> {
   }
 }
 
-/// Em telas largas, mantém a lista ao lado do detalhe.
-class _Moldura extends StatelessWidget {
+/// Pede o login e, em telas largas, mantém a lista ao lado do detalhe.
+class _Moldura extends ConsumerWidget {
   const _Moldura({required this.caminho, required this.child});
 
   final String caminho;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (telaLarga(context)) ...[
-        SizedBox(
-          width: 408,
-          child: _ComExames((_, exames) {
-            final primeiro = indicadoresAcompanhados(exames).firstOrNull;
-            return ListaExames(
-              exames,
-              selecionado: caminho == '/' && primeiro != null
-                  ? '/indicador/${primeiro.last.resultado.codigo}'
-                  : caminho,
-            );
-          }),
-        ),
-        const VerticalDivider(width: 1, thickness: 1),
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(acessoProvider) == null) return const Entrar();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (telaLarga(context) && ref.watch(examesProvider) is AsyncData) ...[
+          SizedBox(
+            width: 408,
+            child: _ComExames((_, exames) {
+              final primeiro = indicadoresAcompanhados(exames).firstOrNull;
+              return ListaExames(
+                exames,
+                selecionado: caminho == '/' && primeiro != null
+                    ? '/indicador/${primeiro.last.resultado.codigo}'
+                    : caminho,
+              );
+            }),
+          ),
+          const VerticalDivider(width: 1, thickness: 1),
+        ],
+        Expanded(child: child),
       ],
-      Expanded(child: child),
-    ],
-  );
+    );
+  }
 }
 
 /// Espera os exames carregarem antes de montar a tela.
@@ -168,9 +179,23 @@ class _ComExames extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) =>
       switch (ref.watch(examesProvider)) {
         AsyncData(:final value) => tela(context, value),
-        AsyncError() => const Pagina(
+        AsyncError(isLoading: false) => Pagina(
           titulo: 'Exame em Dia',
-          filhos: [Text('Não foi possível ler os exames. Reabra o app.')],
+          acoes: const [BotaoSair()],
+          filhos: [
+            const Text(
+              'Não foi possível carregar os exames. Verifique a conexão ou '
+              'saia e entre de novo.',
+            ),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                onPressed: () => ref.invalidate(examesProvider),
+                child: const Text('Tentar de novo'),
+              ),
+            ),
+          ],
         ),
         _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
       };

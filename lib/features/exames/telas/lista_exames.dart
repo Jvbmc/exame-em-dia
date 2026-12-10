@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../acesso/acesso.dart';
 import '../dominio/evolucao.dart';
 import '../dominio/exame.dart';
 import 'componentes.dart';
 
-class ListaExames extends StatelessWidget {
+class ListaExames extends ConsumerWidget {
   const ListaExames(this.exames, {super.key, this.selecionado});
 
   final List<Exame> exames;
@@ -17,7 +19,7 @@ class ListaExames extends StatelessWidget {
       selecionado == caminho || (selecionado?.startsWith('$caminho/') ?? false);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final indicadores = indicadoresAcompanhados(exames);
     final datas = {for (final exame in exames) exame.data};
 
@@ -29,8 +31,11 @@ class ListaExames extends StatelessWidget {
           icon: const Icon(Icons.info_outline),
           onPressed: () => _mostrarSobre(context),
         ),
+        const BotaoSair(),
       ],
       filhos: [
+        if (ref.watch(acessoProvider) == demonstracao)
+          const TextoSecundario('Demonstração com dados fictícios'),
         if (exames.isEmpty) const Text('Nenhum exame por aqui ainda.'),
         if (indicadores.isNotEmpty) ...[
           const TituloDeSecao(
@@ -83,6 +88,20 @@ class ListaExames extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+class BotaoSair extends ConsumerWidget {
+  const BotaoSair({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    tooltip: 'Sair',
+    icon: const Icon(Icons.logout),
+    onPressed: () {
+      context.go('/');
+      ref.read(acessoProvider.notifier).sair();
+    },
   );
 }
 
