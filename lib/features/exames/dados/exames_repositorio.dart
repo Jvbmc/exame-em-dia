@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dominio/exame.dart';
 import 'fhir_parser.dart';
@@ -12,3 +13,5 @@ class ExamesRepositorio {
     return examesDoBundle(jsonDecode(json) as Map<String, dynamic>);
   }
 }
+
+final examesProvider = FutureProvider((ref) => ExamesRepositorio().listar());

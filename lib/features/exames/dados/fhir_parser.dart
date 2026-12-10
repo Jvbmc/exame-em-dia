@@ -46,6 +46,8 @@ Exame _exame(_Json laudo, Map<String, _Json> observacoes) {
   return Exame(
     id: _texto(laudo['id'], '$origem sem id'),
     nome: _texto(laudo['code']?['text'], '$origem sem nome'),
+    codigo:
+        (laudo['code']?['coding'] as List?)?.firstOrNull?['code'] as String?,
     data: DateTime.parse(_texto(laudo['effectiveDateTime'], '$origem sem data'))
         .toLocal(),
     pendente: _statusPendentes.contains(laudo['status']),

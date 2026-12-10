@@ -63,6 +63,7 @@ class Exame {
     required this.id,
     required this.nome,
     required this.data,
+    this.codigo,
     required this.pendente,
     required this.resultados,
   });
@@ -70,6 +71,9 @@ class Exame {
   final String id;
   final String nome;
   final DateTime data;
+
+  /// Código LOINC do laudo.
+  final String? codigo;
 
   /// Verdadeiro enquanto o laboratório não libera o laudo final.
   final bool pendente;

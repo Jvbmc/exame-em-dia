@@ -42,13 +42,13 @@
         "referenceRange": [
           {
             "low": {
-              "value": 13.0,
+              "value": 13,
               "unit": "g/dL",
               "system": "http://unitsofmeasure.org",
               "code": "g/dL"
             },
             "high": {
-              "value": 17.0,
+              "value": 17,
               "unit": "g/dL",
               "system": "http://unitsofmeasure.org",
               "code": "g/dL"
@@ -84,13 +84,13 @@
         "referenceRange": [
           {
             "low": {
-              "value": 4.0,
+              "value": 4,
               "unit": "mil/µL",
               "system": "http://unitsofmeasure.org",
               "code": "10*3/uL"
             },
             "high": {
-              "value": 11.0,
+              "value": 11,
               "unit": "mil/µL",
               "system": "http://unitsofmeasure.org",
               "code": "10*3/uL"
@@ -419,7 +419,7 @@
         "referenceRange": [
           {
             "low": {
-              "value": 4.0,
+              "value": 4,
               "unit": "%",
               "system": "http://unitsofmeasure.org",
               "code": "%"
@@ -489,13 +489,13 @@
         "referenceRange": [
           {
             "low": {
-              "value": 13.0,
+              "value": 13,
               "unit": "g/dL",
               "system": "http://unitsofmeasure.org",
               "code": "g/dL"
             },
             "high": {
-              "value": 17.0,
+              "value": 17,
               "unit": "g/dL",
               "system": "http://unitsofmeasure.org",
               "code": "g/dL"
@@ -531,13 +531,13 @@
         "referenceRange": [
           {
             "low": {
-              "value": 4.0,
+              "value": 4,
               "unit": "mil/µL",
               "system": "http://unitsofmeasure.org",
               "code": "10*3/uL"
             },
             "high": {
-              "value": 11.0,
+              "value": 11,
               "unit": "mil/µL",
               "system": "http://unitsofmeasure.org",
               "code": "10*3/uL"
@@ -866,7 +866,7 @@
         "referenceRange": [
           {
             "low": {
-              "value": 4.0,
+              "value": 4,
               "unit": "%",
               "system": "http://unitsofmeasure.org",
               "code": "%"
@@ -936,13 +936,13 @@
         "referenceRange": [
           {
             "low": {
-              "value": 13.0,
+              "value": 13,
               "unit": "g/dL",
               "system": "http://unitsofmeasure.org",
               "code": "g/dL"
             },
             "high": {
-              "value": 17.0,
+              "value": 17,
               "unit": "g/dL",
               "system": "http://unitsofmeasure.org",
               "code": "g/dL"
@@ -978,13 +978,13 @@
         "referenceRange": [
           {
             "low": {
-              "value": 4.0,
+              "value": 4,
               "unit": "mil/µL",
               "system": "http://unitsofmeasure.org",
               "code": "10*3/uL"
             },
             "high": {
-              "value": 11.0,
+              "value": 11,
               "unit": "mil/µL",
               "system": "http://unitsofmeasure.org",
               "code": "10*3/uL"
@@ -1313,7 +1313,7 @@
         "referenceRange": [
           {
             "low": {
-              "value": 4.0,
+              "value": 4,
               "unit": "%",
               "system": "http://unitsofmeasure.org",
               "code": "%"
@@ -1375,7 +1375,7 @@
         },
         "effectiveDateTime": "2026-11-20",
         "valueQuantity": {
-          "value": 14.0,
+          "value": 14,
           "unit": "g/dL",
           "system": "http://unitsofmeasure.org",
           "code": "g/dL"
@@ -1383,13 +1383,13 @@
         "referenceRange": [
           {
             "low": {
-              "value": 13.0,
+              "value": 13,
               "unit": "g/dL",
               "system": "http://unitsofmeasure.org",
               "code": "g/dL"
             },
             "high": {
-              "value": 17.0,
+              "value": 17,
               "unit": "g/dL",
               "system": "http://unitsofmeasure.org",
               "code": "g/dL"
@@ -1425,13 +1425,13 @@
         "referenceRange": [
           {
             "low": {
-              "value": 4.0,
+              "value": 4,
               "unit": "mil/µL",
               "system": "http://unitsofmeasure.org",
               "code": "10*3/uL"
             },
             "high": {
-              "value": 11.0,
+              "value": 11,
               "unit": "mil/µL",
               "system": "http://unitsofmeasure.org",
               "code": "10*3/uL"
@@ -1532,7 +1532,7 @@
         },
         "effectiveDateTime": "2026-11-20",
         "valueQuantity": {
-          "value": 186,
+          "value": 196,
           "unit": "mg/dL",
           "system": "http://unitsofmeasure.org",
           "code": "mg/dL"
@@ -1604,7 +1604,7 @@
         },
         "effectiveDateTime": "2026-11-20",
         "valueQuantity": {
-          "value": 112,
+          "value": 122,
           "unit": "mg/dL",
           "system": "http://unitsofmeasure.org",
           "code": "mg/dL"
@@ -1760,7 +1760,7 @@
         "referenceRange": [
           {
             "low": {
-              "value": 4.0,
+              "value": 4,
               "unit": "%",
               "system": "http://unitsofmeasure.org",
               "code": "%"
