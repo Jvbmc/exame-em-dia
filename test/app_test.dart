@@ -1,5 +1,7 @@
 import 'package:exame_em_dia/features/exames/dados/exames_repositorio.dart';
 import 'package:exame_em_dia/features/exames/dominio/exame.dart';
+import 'package:exame_em_dia/features/exames/telas/laudo.dart';
+import 'package:exame_em_dia/features/exames/telas/lista_exames.dart';
 import 'package:exame_em_dia/main.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -11,49 +13,94 @@ void main() {
   late List<Exame> exames;
   setUpAll(() async => exames = await ExamesRepositorio().listar());
 
-  // Um estouro de layout faz o teste falhar sozinho.
-  for (final (nome, tela, letra) in [
-    ('celular', const Size(360, 800), 1.0),
-    ('celular com letra grande', const Size(360, 800), 2.0),
-    ('desktop', const Size(1440, 900), 1.0),
-  ]) {
-    testWidgets('vai da lista ao laudo e à evolução: $nome', (tester) async {
-      tester.view
-        ..physicalSize = tela
-        ..devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = letra;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [examesProvider.overrideWith((ref) async => exames)],
-          child: const ExameEmDiaApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
+  Future<void> abrir(WidgetTester tester, Size tela, [double letra = 1]) async {
+    tester.view
+      ..physicalSize = tela
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = letra;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [examesProvider.overrideWith((ref) async => exames)],
+        child: const ExameEmDiaApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
 
-      final lista = find.byType(Scrollable).first;
-      final laudo = find.text('Perfil lipídico');
-      while (laudo.evaluate().isEmpty) {
-        await tester.drag(lista, const Offset(0, -200));
-        await tester.pump();
-      }
-      await tester.ensureVisible(laudo.first);
-      await tester.pumpAndSettle();
-      await tester.tap(laudo.first);
-      await tester.pumpAndSettle();
+  Future<void> tocarEm(WidgetTester tester, Finder alvo) async {
+    while (alvo.evaluate().isEmpty) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pump();
+    }
+    await tester.ensureVisible(alvo.first);
+    await tester.pumpAndSettle();
+    await tester.tap(alvo.first);
+    await tester.pumpAndSettle();
+  }
+
+  const celular = Size(360, 800);
+  const desktop = Size(1440, 900);
+
+  // Um estouro de layout faz o teste falhar sozinho.
+  for (final letra in [1.0, 2.0]) {
+    testWidgets('celular, letra $letra: lista, laudo, evolução e volta', (
+      tester,
+    ) async {
+      await abrir(tester, celular, letra);
+
+      await tocarEm(tester, find.text('Perfil lipídico'));
       expect(find.text('Coletado em 20 nov. 2026'), findsOneWidget);
       expect(find.text('Acima da faixa'), findsOneWidget);
 
-      await tester.tap(find.text('Colesterol total'));
-      await tester.pumpAndSettle();
+      await tocarEm(tester, find.text('Colesterol total'));
       expect(find.byType(LineChart), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Voltar').hitTestable());
-      await tester.pumpAndSettle();
-      expect(find.text('Coletado em 20 nov. 2026'), findsOneWidget);
+      await tocarEm(tester, find.byTooltip('Voltar').hitTestable());
+      expect(find.byType(Laudo), findsOneWidget);
     });
   }
+
+  testWidgets('desktop: a lista fica ao lado do detalhe', (tester) async {
+    await abrir(tester, desktop);
+    expect(find.byType(ListaExames), findsOneWidget);
+    expect(find.byType(LineChart), findsOneWidget);
+
+    await tocarEm(tester, find.text('Perfil lipídico'));
+    expect(find.byType(ListaExames), findsOneWidget);
+    expect(find.text('Coletado em 20 nov. 2026'), findsOneWidget);
+    expect(find.byTooltip('Voltar'), findsNothing);
+
+    await tocarEm(
+      tester,
+      find.descendant(of: find.byType(Laudo), matching: find.text('LDL')),
+    );
+    expect(find.byType(LineChart), findsOneWidget);
+    expect(find.byTooltip('Voltar'), findsOneWidget);
+  });
+
+  testWidgets('mantém a tela aberta quando a janela muda de tamanho', (
+    tester,
+  ) async {
+    await abrir(tester, desktop);
+    await tocarEm(tester, find.text('Perfil lipídico'));
+
+    tester.view.physicalSize = celular;
+    await tester.pumpAndSettle();
+    expect(find.byType(ListaExames), findsNothing);
+    expect(find.text('Coletado em 20 nov. 2026'), findsOneWidget);
+    expect(find.byTooltip('Voltar'), findsOneWidget);
+  });
+
+  testWidgets('destaca a medição escolhida no histórico', (tester) async {
+    await abrir(tester, celular);
+    await tocarEm(tester, find.text('Colesterol total'));
+    expect(find.text('-9 desde 12 mar. 2026'), findsOneWidget);
+
+    await tocarEm(tester, find.text('10 mar. 2025'));
+    expect(find.text('Primeira medição'), findsOneWidget);
+  });
 
   testWidgets('avisa quando os exames não carregam', (tester) async {
     await tester.pumpWidget(

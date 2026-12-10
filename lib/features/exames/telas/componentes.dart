@@ -29,6 +29,24 @@ String? textoDaFaixa(Resultado r) {
   return 'Referência: ${[limites, ?r.unidade].join(' ')}';
 }
 
+String textoDaMudanca(Resultado atual, Resultado anterior, String desde) {
+  final mudanca = formatarNumero(atual.valor! - anterior.valor!);
+  if (mudanca == '0' || mudanca == '-0') return 'Sem mudança desde $desde';
+  final sinal = mudanca.startsWith('-') ? '' : '+';
+  return '$sinal$mudanca desde $desde';
+}
+
+/// Se cabem a lista e o detalhe lado a lado.
+bool telaLarga(BuildContext context) => MediaQuery.sizeOf(context).width >= 900;
+
+const curvaDeMovimento = Cubic(0.77, 0, 0.175, 1);
+const curvaDeEntrada = Cubic(0.23, 1, 0.32, 1);
+
+/// Duração de um movimento, zerada se a pessoa pediu menos animações.
+Duration duracao(BuildContext context, int milissegundos) => Duration(
+  milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : milissegundos,
+);
+
 /// Estrutura comum das telas: título e conteúdo centralizado em telas largas.
 class Pagina extends StatelessWidget {
   const Pagina({
@@ -36,47 +54,68 @@ class Pagina extends StatelessWidget {
     required this.titulo,
     required this.filhos,
     this.acoes,
+    this.voltar = true,
+    this.rolagem,
   });
 
   final String titulo;
   final List<Widget> filhos;
   final List<Widget>? acoes;
 
+  /// Falso quando a lista já está ao lado.
+  final bool voltar;
+  final ScrollController? rolagem;
+
   @override
   Widget build(BuildContext context) {
-    final lateral = max(16.0, (MediaQuery.sizeOf(context).width - 960) / 2);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(titulo),
-        actions: acoes,
-        actionsPadding: EdgeInsets.only(right: lateral - 12),
-        // Alinha o título ao conteúdo quando não há botão de voltar.
-        titleSpacing: ModalRoute.canPopOf(context) == true ? null : lateral,
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(lateral, 8, lateral, 40),
-          children: filhos,
-        ),
-      ),
+    final temVoltar = voltar && ModalRoute.canPopOf(context) == true;
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final lateral = max(16.0, (limites.maxWidth - 960) / 2);
+        return Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: temVoltar,
+            title: Text(titulo),
+            actions: acoes,
+            actionsPadding: EdgeInsets.only(right: lateral - 12),
+            // Alinha o título ao conteúdo quando não há botão de voltar.
+            titleSpacing: temVoltar ? null : lateral,
+          ),
+          body: SafeArea(
+            child: ListView(
+              controller: rolagem,
+              padding: EdgeInsets.fromLTRB(lateral, 8, lateral, 40),
+              children: filhos,
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
 class Cartao extends StatelessWidget {
-  const Cartao({super.key, required this.child, this.aoTocar});
+  const Cartao({
+    super.key,
+    required this.child,
+    this.aoTocar,
+    this.selecionado = false,
+  });
 
   final Widget child;
   final VoidCallback? aoTocar;
+  final bool selecionado;
 
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
-    return Material(
+    final cartao = Material(
       color: cores.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: cores.outlineVariant),
+        side: selecionado
+            ? BorderSide(color: cores.primary, width: 2)
+            : BorderSide(color: cores.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -84,6 +123,9 @@ class Cartao extends StatelessWidget {
         child: Padding(padding: const EdgeInsets.all(16), child: child),
       ),
     );
+    return selecionado
+        ? MergeSemantics(child: Semantics(selected: true, child: cartao))
+        : cartao;
   }
 }
 
@@ -220,14 +262,20 @@ class BarraDeFaixa extends StatelessWidget {
     return SizedBox(
       height: 20,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _BarraPainter(
-          valor: resultado.valor!,
-          faixa: resultado.faixa!,
-          trilho: cores.outlineVariant,
-          corDaFaixa: cores.primary.withValues(alpha: .45),
-          marcador: resultado.foraDaFaixa ? cores.tertiary : cores.primary,
-          contorno: cores.surfaceContainerLowest,
+      // O marcador desliza quando outra medição é escolhida.
+      child: TweenAnimationBuilder(
+        tween: Tween<double>(end: resultado.valor!),
+        duration: duracao(context, 250),
+        curve: curvaDeMovimento,
+        builder: (_, valor, _) => CustomPaint(
+          painter: _BarraPainter(
+            valor: valor,
+            faixa: resultado.faixa!,
+            trilho: cores.outlineVariant,
+            corDaFaixa: cores.primary.withValues(alpha: .45),
+            marcador: resultado.foraDaFaixa ? cores.tertiary : cores.primary,
+            contorno: cores.surfaceContainerLowest,
+          ),
         ),
       ),
     );

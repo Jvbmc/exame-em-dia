@@ -30,37 +30,81 @@ class _ExameEmDiaAppState extends State<ExameEmDiaApp> {
   final _rotas = GoRouter(
     errorBuilder: (_, _) => const _NaoEncontrado(),
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (_, _) => _ComExames(ListaExames.new),
+      ShellRoute(
+        builder: (_, estado, tela) =>
+            _Moldura(caminho: estado.uri.path, child: tela),
         routes: [
-          _rotaIndicador(),
-          GoRoute(
-            path: 'exame/:id',
-            builder: (_, estado) => _ComExames((exames) {
-              final id = estado.pathParameters['id'];
-              final exame = exames.where((e) => e.id == id).firstOrNull;
-              return exame == null
-                  ? const _NaoEncontrado()
-                  : Laudo(exame, todos: exames);
-            }),
-            routes: [_rotaIndicador()],
-          ),
+          _rota('/', _inicio, [
+            _rota(
+              'indicador/:codigo',
+              (context, parametros, exames) =>
+                  _indicador(parametros, exames, voltar: !telaLarga(context)),
+            ),
+            _rota(
+              'exame/:id',
+              (_, parametros, exames) {
+                final id = parametros['id'];
+                final exame = exames.where((e) => e.id == id).firstOrNull;
+                return exame == null
+                    ? const _NaoEncontrado()
+                    : Laudo(exame, todos: exames);
+              },
+              [
+                // Repetida aqui para que "voltar" leve ao laudo de origem.
+                _rota(
+                  'indicador/:codigo',
+                  (_, parametros, exames) => _indicador(parametros, exames),
+                ),
+              ],
+            ),
+          ]),
         ],
       ),
     ],
   );
 
-  /// Existe em dois lugares para que "voltar" leve à tela de origem.
-  static GoRoute _rotaIndicador() => GoRoute(
-    path: 'indicador/:codigo',
-    builder: (_, estado) => _ComExames((exames) {
-      final medicoes = evolucao(exames, estado.pathParameters['codigo']!);
-      return medicoes.isEmpty
-          ? const _NaoEncontrado()
-          : EvolucaoIndicador(medicoes);
-    }),
+  static GoRoute _rota(
+    String caminho,
+    Widget Function(BuildContext, Map<String, String>, List<Exame>) tela, [
+    List<GoRoute> filhas = const [],
+  ]) => GoRoute(
+    path: caminho,
+    routes: filhas,
+    pageBuilder: (context, estado) {
+      final conteudo = _ComExames(
+        (context, exames) => tela(context, estado.pathParameters, exames),
+      );
+      // Com a lista ao lado, a troca de detalhe é imediata.
+      return telaLarga(context)
+          ? NoTransitionPage(key: estado.pageKey, child: conteudo)
+          : MaterialPage(key: estado.pageKey, child: conteudo);
+    },
   );
+
+  /// Em telas largas a lista já está na moldura; aqui vai o primeiro detalhe.
+  static Widget _inicio(
+    BuildContext context,
+    Map<String, String> _,
+    List<Exame> exames,
+  ) {
+    if (!telaLarga(context)) return ListaExames(exames);
+    final primeiro = indicadoresAcompanhados(exames).firstOrNull;
+    return primeiro == null
+        ? const Pagina(titulo: '', filhos: [Text('Escolha um exame ao lado.')])
+        : EvolucaoIndicador(primeiro);
+  }
+
+  static Widget _indicador(
+    Map<String, String> parametros,
+    List<Exame> exames, {
+    bool voltar = true,
+  }) {
+    final codigo = parametros['codigo']!;
+    final medicoes = evolucao(exames, codigo);
+    return medicoes.isEmpty
+        ? const _NaoEncontrado()
+        : EvolucaoIndicador(medicoes, key: ValueKey(codigo), voltar: voltar);
+  }
 
   @override
   void dispose() {
@@ -83,16 +127,47 @@ class _ExameEmDiaAppState extends State<ExameEmDiaApp> {
   }
 }
 
+/// Em telas largas, mantém a lista ao lado do detalhe.
+class _Moldura extends StatelessWidget {
+  const _Moldura({required this.caminho, required this.child});
+
+  final String caminho;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (telaLarga(context)) ...[
+        SizedBox(
+          width: 408,
+          child: _ComExames((_, exames) {
+            final primeiro = indicadoresAcompanhados(exames).firstOrNull;
+            return ListaExames(
+              exames,
+              selecionado: caminho == '/' && primeiro != null
+                  ? '/indicador/${primeiro.last.resultado.codigo}'
+                  : caminho,
+            );
+          }),
+        ),
+        const VerticalDivider(width: 1, thickness: 1),
+      ],
+      Expanded(child: child),
+    ],
+  );
+}
+
 /// Espera os exames carregarem antes de montar a tela.
 class _ComExames extends ConsumerWidget {
   const _ComExames(this.tela);
 
-  final Widget Function(List<Exame>) tela;
+  final Widget Function(BuildContext, List<Exame>) tela;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
       switch (ref.watch(examesProvider)) {
-        AsyncData(:final value) => tela(value),
+        AsyncData(:final value) => tela(context, value),
         AsyncError() => const Pagina(
           titulo: 'Exame em Dia',
           filhos: [Text('Não foi possível ler os exames. Reabra o app.')],

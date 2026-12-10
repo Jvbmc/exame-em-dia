@@ -6,9 +6,15 @@ import '../dominio/exame.dart';
 import 'componentes.dart';
 
 class ListaExames extends StatelessWidget {
-  const ListaExames(this.exames, {super.key});
+  const ListaExames(this.exames, {super.key, this.selecionado});
 
   final List<Exame> exames;
+
+  /// Caminho do item aberto ao lado, em telas largas.
+  final String? selecionado;
+
+  bool _aberto(String caminho) =>
+      selecionado == caminho || (selecionado?.startsWith('$caminho/') ?? false);
 
   @override
   Widget build(BuildContext context) {
@@ -31,14 +37,23 @@ class ListaExames extends StatelessWidget {
             'Seus indicadores',
             descricao: 'Valor mais recente e mudança desde o exame anterior',
           ),
-          _Grade([for (final m in indicadores) _CartaoIndicador(m)]),
+          _Grade([
+            for (final m in indicadores)
+              _CartaoIndicador(
+                m,
+                selecionado: _aberto('/indicador/${m.last.resultado.codigo}'),
+              ),
+          ]),
         ],
         for (final data in datas) ...[
           TituloDeSecao(formatarData(data)),
           for (final exame in exames.where((e) => e.data == data))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _CartaoExame(exame),
+              child: _CartaoExame(
+                exame,
+                selecionado: _aberto('/exame/${exame.id}'),
+              ),
             ),
         ],
       ],
@@ -108,18 +123,18 @@ class _Grade extends StatelessWidget {
 }
 
 class _CartaoIndicador extends StatelessWidget {
-  const _CartaoIndicador(this.medicoes);
+  const _CartaoIndicador(this.medicoes, {required this.selecionado});
 
   final List<Medicao> medicoes;
+  final bool selecionado;
 
   @override
   Widget build(BuildContext context) {
     final atual = medicoes.last.resultado;
     final anterior = medicoes[medicoes.length - 2].resultado;
-    final mudanca = atual.valor! - anterior.valor!;
-    final sinal = mudanca > 0 ? '+' : '';
 
     return Cartao(
+      selecionado: selecionado,
       aoTocar: () => context.go('/indicador/${atual.codigo}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,11 +147,7 @@ class _CartaoIndicador extends StatelessWidget {
           BarraDeFaixa(atual),
           const SizedBox(height: 4),
           Etiqueta(atual.classificacao),
-          TextoSecundario(
-            mudanca == 0
-                ? 'Sem mudança'
-                : '$sinal${formatarNumero(mudanca)} desde o anterior',
-          ),
+          TextoSecundario(textoDaMudanca(atual, anterior, 'o anterior')),
         ],
       ),
     );
@@ -144,9 +155,10 @@ class _CartaoIndicador extends StatelessWidget {
 }
 
 class _CartaoExame extends StatelessWidget {
-  const _CartaoExame(this.exame);
+  const _CartaoExame(this.exame, {required this.selecionado});
 
   final Exame exame;
+  final bool selecionado;
 
   String get _resumo {
     final resultados = exame.resultados;
@@ -168,6 +180,7 @@ class _CartaoExame extends StatelessWidget {
         !exame.pendente && exame.resultados.any((r) => r.foraDaFaixa);
 
     return Cartao(
+      selecionado: selecionado,
       aoTocar: () => context.go('/exame/${exame.id}'),
       child: Row(
         children: [

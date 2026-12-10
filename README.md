@@ -14,7 +14,7 @@ Todos os dados são fictícios. O app não faz diagnóstico e não substitui a a
 
 - [x] Dados no padrão HL7 FHIR, regra de classificação e testes
 - [x] Identidade visual e telas
-- [ ] Gráfico interativo, animações e versão desktop
+- [x] Gráfico interativo, animações e versão desktop
 - [ ] API em Node.js com Supabase (login e PostgreSQL)
 - [ ] Publicação web e APK
 

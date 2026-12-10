@@ -7,27 +7,57 @@ import 'package:intl/intl.dart';
 import '../dominio/evolucao.dart';
 import 'componentes.dart';
 
-class EvolucaoIndicador extends StatelessWidget {
-  const EvolucaoIndicador(this.medicoes, {super.key})
+class EvolucaoIndicador extends StatefulWidget {
+  const EvolucaoIndicador(this.medicoes, {super.key, this.voltar = true})
     : assert(medicoes.length > 0);
 
   /// Da mais antiga para a mais recente.
   final List<Medicao> medicoes;
+  final bool voltar;
+
+  @override
+  State<EvolucaoIndicador> createState() => _EvolucaoIndicadorState();
+}
+
+class _EvolucaoIndicadorState extends State<EvolucaoIndicador> {
+  late int _escolhida = widget.medicoes.length - 1;
+
+  final _rolagem = ScrollController();
+
+  void _escolher(int indice) => setState(() => _escolhida = indice);
+
+  /// No celular o histórico fica longe do destaque: sobe até ele.
+  void _escolherNoHistorico(int indice) {
+    _escolher(indice);
+    final tempo = duracao(context, 250);
+    if (tempo == Duration.zero) {
+      _rolagem.jumpTo(0);
+    } else {
+      _rolagem.animateTo(0, duration: tempo, curve: curvaDeMovimento);
+    }
+  }
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final medicoes = widget.medicoes;
     final atual = medicoes.last.resultado;
     final faixa = textoDaFaixa(atual);
     final unidade = atual.unidade;
 
     return Pagina(
       titulo: atual.nome,
+      voltar: widget.voltar,
+      rolagem: _rolagem,
       filhos: [
-        TextoSecundario('Em ${formatarData(medicoes.last.data)}'),
-        Wrap(
-          spacing: 16,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [Valor(atual, tamanho: 40), Etiqueta(atual.classificacao)],
+        _Destaque(
+          medicoes[_escolhida],
+          anterior: _escolhida == 0 ? null : medicoes[_escolhida - 1],
         ),
         if (medicoes.length >= 2) ...[
           const SizedBox(height: 16),
@@ -45,7 +75,14 @@ class EvolucaoIndicador extends StatelessWidget {
                       'Gráfico de ${atual.nome}. '
                       'Os mesmos valores estão no histórico abaixo.',
                   child: ExcludeSemantics(
-                    child: SizedBox(height: 260, child: _Grafico(medicoes)),
+                    child: SizedBox(
+                      height: 260,
+                      child: _Grafico(
+                        medicoes,
+                        escolhida: _escolhida,
+                        aoEscolher: _escolher,
+                      ),
+                    ),
                   ),
                 ),
                 if (faixa != null) ...[
@@ -68,11 +105,16 @@ class EvolucaoIndicador extends StatelessWidget {
             ),
           ),
         ],
-        const TituloDeSecao('Histórico'),
-        for (final medicao in medicoes.reversed)
+        const TituloDeSecao(
+          'Histórico',
+          descricao: 'Toque em um exame para vê-lo em destaque',
+        ),
+        for (final (indice, medicao) in medicoes.indexed.toList().reversed)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Cartao(
+              selecionado: indice == _escolhida,
+              aoTocar: () => _escolherNoHistorico(indice),
               child: SizedBox(
                 width: double.infinity,
                 child: Wrap(
@@ -102,16 +144,67 @@ class EvolucaoIndicador extends StatelessWidget {
   }
 }
 
+/// A medição escolhida no gráfico ou no histórico.
+class _Destaque extends StatelessWidget {
+  const _Destaque(this.medicao, {this.anterior});
+
+  final Medicao medicao;
+  final Medicao? anterior;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:data, :resultado) = medicao;
+    final anterior = this.anterior;
+    return Semantics(
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextoSecundario('Em ${formatarData(data)}'),
+          Wrap(
+            spacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Valor(resultado, tamanho: 40),
+              Etiqueta(resultado.classificacao),
+            ],
+          ),
+          const SizedBox(height: 8),
+          BarraDeFaixa(resultado),
+          const SizedBox(height: 4),
+          TextoSecundario(
+            anterior == null
+                ? 'Primeira medição'
+                : textoDaMudanca(
+                    resultado,
+                    anterior.resultado,
+                    formatarData(anterior.data),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 Color _corDaFaixa(BuildContext context) =>
     Theme.of(context).colorScheme.primary.withValues(alpha: .14);
 
 /// Meses corridos, para que a distância no eixo respeite o tempo real.
 double _emMeses(DateTime d) => d.year * 12 + d.month - 1 + (d.day - 1) / 31;
 
+const _larguraDoEixo = 44.0;
+
 class _Grafico extends StatelessWidget {
-  const _Grafico(this.medicoes);
+  const _Grafico(
+    this.medicoes, {
+    required this.escolhida,
+    required this.aoEscolher,
+  });
 
   final List<Medicao> medicoes;
+  final int escolhida;
+  final ValueChanged<int> aoEscolher;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +235,16 @@ class _Grafico extends StatelessWidget {
       ),
     );
 
-    return LineChart(
+    FlDotPainter ponto(int indice) => FlDotCirclePainter(
+      radius: indice == escolhida ? 8 : 5,
+      strokeWidth: 2,
+      strokeColor: cores.surfaceContainerLowest,
+      color: medicoes[indice].resultado.foraDaFaixa
+          ? cores.tertiary
+          : cores.primary,
+    );
+
+    final grafico = LineChart(
       LineChartData(
         minX: inicio - 1,
         maxX: fim + 1,
@@ -170,7 +272,7 @@ class _Grafico extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 44,
+              reservedSize: _larguraDoEixo,
               minIncluded: false,
               maxIncluded: false,
               getTitlesWidget: (valor, meta) =>
@@ -193,6 +295,24 @@ class _Grafico extends StatelessWidget {
           ),
         ),
         lineTouchData: LineTouchData(
+          touchSpotThreshold: 32,
+          mouseCursorResolver: (_, resposta) =>
+              resposta?.lineBarSpots?.isEmpty ?? true
+              ? MouseCursor.defer
+              : SystemMouseCursors.click,
+          touchCallback: (evento, resposta) {
+            final ponto = resposta?.lineBarSpots?.firstOrNull;
+            if (evento is FlTapUpEvent && ponto != null) {
+              aoEscolher(ponto.spotIndex);
+            }
+          },
+          getTouchedSpotIndicator: (_, indices) => [
+            for (final indice in indices)
+              TouchedSpotIndicatorData(
+                FlLine(color: cores.outline, strokeWidth: 1),
+                FlDotData(getDotPainter: (_, _, _, _) => ponto(indice)),
+              ),
+          ],
           touchTooltipData: LineTouchTooltipData(
             fitInsideHorizontally: true,
             fitInsideVertically: true,
@@ -216,18 +336,40 @@ class _Grafico extends StatelessWidget {
             color: cores.primary,
             barWidth: 2,
             dotData: FlDotData(
-              getDotPainter: (_, _, _, indice) => FlDotCirclePainter(
-                radius: 5,
-                strokeWidth: 2,
-                strokeColor: cores.surfaceContainerLowest,
-                color: medicoes[indice].resultado.foraDaFaixa
-                    ? cores.tertiary
-                    : cores.primary,
-              ),
+              getDotPainter: (_, _, _, indice) => ponto(indice),
             ),
           ),
         ],
       ),
     );
+
+    // O gráfico aparece no sentido do tempo, uma vez, ao abrir a tela.
+    return TweenAnimationBuilder(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: duracao(context, 500),
+      curve: curvaDeEntrada,
+      child: grafico,
+      builder: (_, progresso, grafico) =>
+          ClipRect(clipper: _Revelar(progresso), child: grafico),
+    );
   }
+}
+
+/// Revela da esquerda para a direita, sem esconder o eixo vertical.
+class _Revelar extends CustomClipper<Rect> {
+  const _Revelar(this.progresso);
+
+  final double progresso;
+
+  // A sobra acima e abaixo evita cortar os rótulos do eixo.
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(
+    0,
+    -20,
+    _larguraDoEixo + (size.width - _larguraDoEixo) * progresso,
+    size.height + 20,
+  );
+
+  @override
+  bool shouldReclip(_Revelar antigo) => progresso != antigo.progresso;
 }

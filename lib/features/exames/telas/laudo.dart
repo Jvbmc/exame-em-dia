@@ -15,6 +15,7 @@ class Laudo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pagina(
       titulo: exame.nome,
+      voltar: !telaLarga(context),
       filhos: [
         TextoSecundario('Coletado em ${formatarData(exame.data)}'),
         const SizedBox(height: 16),
