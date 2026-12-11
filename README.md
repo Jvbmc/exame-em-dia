@@ -8,10 +8,6 @@ Toque em **Ver demonstração** para usar sem cadastro.
 
 <img src="docs/demonstracao.gif" width="300" alt="Demonstração no celular: lista de exames, gráfico de evolução e seleção de medições">
 
-> **Feito com IA como ferramenta.** Defini o produto, o escopo e as decisões; usei o Claude Code para desenvolver.
->
-> **Feito à mão, para aprender:** [Tela de Login](https://github.com/Jvbmc/Tela-de-Login-FLutter) e [Gerenciador de Tarefas](https://github.com/Jvbmc/gerenciador).
-
 ## Aviso
 
 Todos os dados são fictícios. O app não faz diagnóstico e não substitui a avaliação de um profissional de saúde. Projeto independente, sem vínculo com empresas do setor.
